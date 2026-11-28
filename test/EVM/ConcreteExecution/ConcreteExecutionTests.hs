@@ -228,7 +228,14 @@ tests = testGroup "Concrete execution tests"
         assertBoolM (show vm4.result) (isNothing vm4.result)
     ]
   , testGroup "Precompiled contracts"
-      [ testGroup "Example (reverse)"
+      [ test "address range" $ do
+          let lowWords = [0, 1, 0x11, 0x12, 0xff, 0x100, 0x101] :: [Addr]
+          forM_ [0, 2^(64 :: Int), 2^(128 :: Int)] $ \high ->
+            forM_ lowWords $ \low -> do
+              let address = high + low
+              assertEqualM (show address) (address `elem` ([1..0x11] ++ [0x100]))
+                (EVM.isPrecompileAddr' address)
+      , testGroup "Example (reverse)"
           [ test "reverses-input" $
               assertEqualM "example contract reverses"
                 (execute 0xdeadbeef "foobar" 6) (Just "raboof")
